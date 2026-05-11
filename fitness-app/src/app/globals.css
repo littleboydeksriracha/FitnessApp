@@ -22,6 +22,12 @@ body {
   margin: 0;
 }
 
+/* Toast progress bar */
+@keyframes shrink {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -31,30 +37,9 @@ body {
   border-radius: 10px;
 }
 
-/* Input / Textarea / Select */
-input,
-textarea,
-select {
-  color: var(--foreground);
-  background-color: var(--background);
-  border: 1px solid #4b5563;
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 14px;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.15s;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-  border-color: #6b7280;
-}
-
+/* Input / Textarea / Select — ไม่ override Tailwind utility classes */
 input::placeholder,
 textarea::placeholder {
-  color: #6b7280;
+  color: #9ca3af;
   opacity: 1;
 }

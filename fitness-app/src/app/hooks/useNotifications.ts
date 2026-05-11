@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase"
 export type Notification = {
   id: string
   user_id: string
-  type: 'booking_confirmed' | 'booking_cancelled' | 'booking_reminder' | 'package_expiring'
+  type: 'booking_confirmed' | 'booking_cancelled' | 'booking_reminder' | 'package_expiring' | 'low_sessions'
   title: string
   message: string
   is_read: boolean
@@ -28,7 +28,6 @@ export function useNotifications() {
       }
 
       await fetchNotifications(user.id)
-      await supabase.removeAllChannels()
 
       if (!mounted) return
 
@@ -49,10 +48,7 @@ export function useNotifications() {
           }
         )
 
-      await channel.subscribe((status) => {
-        if (status === 'SUBSCRIBED') console.log('Realtime connected')
-        if (status === 'CHANNEL_ERROR') console.error('Realtime error')
-      })
+      await channel.subscribe()
     }
 
     init()

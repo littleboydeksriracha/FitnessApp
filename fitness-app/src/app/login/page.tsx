@@ -1,30 +1,43 @@
 'use client'
 
+// นำเข้า hook และ library ที่จำเป็น
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../lib/supabase'
-import toast from 'react-hot-toast'
 import Link from 'next/link'
 
 export default function Login() {
+  // สถานะของ input fields และการแจ้งเตือน
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading]   = useState(false)
+  const [error, setError]       = useState('')
+
+  // ใช้สำหรับ redirect ไปหน้าอื่นหลัง login สำเร็จ
   const router = useRouter()
 
+  // ฟังก์ชันหลักสำหรับ login — ตรวจสอบข้อมูล แล้วส่งไป Supabase
   const handleLogin = async () => {
+    // ตรวจสอบว่ากรอกครบหรือยัง
     if (!email || !password) {
-      toast.error('กรุณากรอกข้อมูลให้ครบ')
+      setError('กรุณากรอกข้อมูลให้ครบ')
       return
     }
+
+    setError('')
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      toast.error(error.message)
+
+    // เรียก Supabase เพื่อเข้าสู่ระบบด้วย email + password
+    const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
+
+    if (authError) {
+      // ถ้า login ไม่สำเร็จ แสดงข้อความแจ้งเตือน
+      setError('อีเมลหรือรหัสผ่านไม่ถูกต้อง')
     } else {
-      toast.success('เข้าสู่ระบบสำเร็จ')
+      // ถ้า login สำเร็จ ไปหน้าหลัก
       router.push('/')
     }
+
     setLoading(false)
   }
 
@@ -32,7 +45,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
       <div className="w-full max-w-md px-12 py-14 bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800">
 
-        {/* Logo */}
+        {/* โลโก้และหัวข้อ */}
         <div className="mb-10 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-red-500 mb-5">
             <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -51,8 +64,17 @@ export default function Login() {
           <p className="text-sm text-gray-400 mt-2">เข้าสู่ระบบเพื่อดำเนินการต่อ</p>
         </div>
 
-        {/* Fields */}
+        {/* แสดงข้อความ error ถ้ามี */}
+        {error && (
+          <div className="mb-5 px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
+            {error}
+          </div>
+        )}
+
+        {/* ฟอร์มกรอกข้อมูล login */}
         <div className="flex flex-col gap-5 mb-8">
+
+          {/* ช่องกรอกอีเมล */}
           <div>
             <label className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2 block">
               อีเมล
@@ -61,15 +83,16 @@ export default function Login() {
               type="email"
               placeholder="example@email.com"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={e => { setEmail(e.target.value); setError('') }}
               onKeyDown={e => e.key === 'Enter' && handleLogin()}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700
                 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white text-sm
                 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent
                 placeholder:text-gray-300 dark:placeholder:text-gray-600 transition"
             />
           </div>
 
+          {/* ช่องกรอกรหัสผ่าน */}
           <div>
             <label className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2 block">
               รหัสผ่าน
@@ -78,9 +101,9 @@ export default function Login() {
               type="password"
               placeholder="••••••••"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={e => { setPassword(e.target.value); setError('') }}
               onKeyDown={e => e.key === 'Enter' && handleLogin()}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700
                 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white text-sm
                 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent
                 placeholder:text-gray-300 dark:placeholder:text-gray-600 transition"
@@ -88,7 +111,7 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Button */}
+        {/* ปุ่ม login — เปลี่ยนสีตามสถานะ loading */}
         <button
           onClick={handleLogin}
           disabled={loading}
@@ -101,10 +124,12 @@ export default function Login() {
           {loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
         </button>
 
+        {/* ข้อความท้ายหน้า */}
         <p className="text-center text-xs text-gray-400 mt-6">
           Fitness CRM · สำหรับสมาชิกเท่านั้น
         </p>
 
+        {/* ลิงก์ไปหน้าสมัครสมาชิก */}
         <p className="text-center text-sm text-gray-400 mt-3">
           ยังไม่มีบัญชี?{' '}
           <Link href="/register" className="text-red-500 hover:text-red-600 font-medium transition">

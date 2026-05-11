@@ -29,7 +29,7 @@ export function useTrainerBookings() {
   useEffect(() => {
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      if (!user) { setLoading(false); return }
 
       // หา trainer record ของ user นี้
       const { data: trainer } = await supabase
@@ -62,7 +62,6 @@ export function useTrainerBookings() {
     .order('scheduled_at', { ascending: true })
 
   if (error) {
-    console.error('fetchBookings error:', error)
     setLoading(false)
     return
   }
@@ -79,7 +78,55 @@ export function useTrainerBookings() {
       .update({ status })
       .eq('id', bookingId)
 
-    if (!error && trainerId) fetchBookings(trainerId)
+    if (!error && trainerId) {
+      fetchBookings(trainerId)
+
+      if (status === 'confirmed' || status === 'cancelled') {
+        const booking = bookings.find(b => b.id === bookingId)
+        if (booking) {
+          const { data: { user } } = await supabase.auth.getUser()
+          const { data: trainerProfile } = await supabase
+            .from('profiles')
+            .select('full_name')
+            .eq('id', user?.id)
+            .single()
+
+          const trainerName = trainerProfile?.full_name ?? 'เทรนเนอร์'
+          const scheduledDate = booking.scheduled_at
+            ? new Date(booking.scheduled_at).toLocaleDateString('th-TH', {
+                day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+              })
+            : ''
+
+          const isConfirm = status === 'confirmed'
+          await supabase.from('notifications').insert({
+            user_id: booking.user_id,
+            type: isConfirm ? 'booking_confirmed' : 'booking_cancelled',
+            title: isConfirm ? 'นัดได้รับการยืนยัน' : 'นัดถูกยกเลิก',
+            message: isConfirm
+              ? `${trainerName} ยืนยันนัดหมายวันที่ ${scheduledDate} แล้ว`
+              : `${trainerName} ยกเลิกนัดหมายวันที่ ${scheduledDate}`,
+            is_read: false,
+            related_id: bookingId,
+          })
+
+          // คืน session กลับเมื่อ trainer ยกเลิก
+          if (!isConfirm && booking.member_package_id) {
+            const { data: mp } = await supabase
+              .from('member_packages')
+              .select('sessions_remaining')
+              .eq('id', booking.member_package_id)
+              .single()
+            if (mp) {
+              await supabase
+                .from('member_packages')
+                .update({ sessions_remaining: mp.sessions_remaining + 1 })
+                .eq('id', booking.member_package_id)
+            }
+          }
+        }
+      }
+    }
     return { error }
   }
 
@@ -87,20 +134,23 @@ export function useTrainerBookings() {
   const completeSession = async (params: {
     bookingId: string
     userId: string
-    weight_kg: number
+    memberPackageId?: string | null
+    weight_kg?: number
     body_fat_pct?: number
     muscle_mass_kg?: number
     note?: string
   }) => {
-    // 1. บันทึกน้ำหนักใหม่
-    await supabase.from('weights').insert({
-      user_id: params.userId,
-      weight_kg: params.weight_kg,
-      body_fat_pct: params.body_fat_pct,
-      muscle_mass_kg: params.muscle_mass_kg,
-      note: params.note,
-      recorded_at: new Date().toISOString()
-    })
+    // 1. บันทึกน้ำหนักใหม่ — เฉพาะเมื่อ trainer กรอกข้อมูลจริง
+    if (params.weight_kg !== undefined && !isNaN(params.weight_kg)) {
+      await supabase.from('weights').insert({
+        user_id: params.userId,
+        weight_kg: params.weight_kg,
+        body_fat_pct: params.body_fat_pct,
+        muscle_mass_kg: params.muscle_mass_kg,
+        note: params.note,
+        recorded_at: new Date().toISOString()
+      })
+    }
 
     // 2. เปลี่ยนสถานะ booking เป็น completed + บันทึก note
     await supabase.from('bookings').update({

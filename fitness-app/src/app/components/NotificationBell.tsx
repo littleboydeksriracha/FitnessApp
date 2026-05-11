@@ -3,11 +3,12 @@ import { useState, useRef, useEffect } from 'react'
 import { useNotifications } from "../hooks/useNotifications"
 import type { Notification } from "../hooks/useNotifications"
 
-const typeColor: Record<Notification['type'], string> = {
-  booking_confirmed: '#1D9E75',
-  booking_cancelled: '#A32D2D',
-  booking_reminder:  '#378ADD',
-  package_expiring:  '#BA7517',
+const typeConfig: Record<Notification['type'], { dot: string; badge: string }> = {
+  booking_confirmed: { dot: 'bg-emerald-500', badge: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' },
+  booking_cancelled: { dot: 'bg-red-500',     badge: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300' },
+  booking_reminder:  { dot: 'bg-blue-500',    badge: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' },
+  package_expiring:  { dot: 'bg-amber-500',   badge: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300' },
+  low_sessions:      { dot: 'bg-purple-500',  badge: 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300' },
 }
 
 const timeAgo = (dateStr: string) => {
@@ -27,42 +28,27 @@ export default function NotificationBell() {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="relative">
 
-      {/* ปุ่มกระดิ่ง */}
+      {/* Bell button */}
       <button
         onClick={() => setOpen(prev => !prev)}
-        style={{
-          position: 'relative', background: 'none',
-          border: 'none', cursor: 'pointer',
-          padding: '6px 8px', borderRadius: 8,
-          color: 'var(--color-text-secondary)'
-        }}
+        className="relative p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
           <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
         </svg>
-
         {unreadCount > 0 && (
-          <span style={{
-            position: 'absolute', top: 2, right: 2,
-            background: '#A32D2D', color: '#fff',
-            borderRadius: 99, fontSize: 10, fontWeight: 500,
-            minWidth: 16, height: 16,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: '0 4px'
-          }}>
+          <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center leading-none">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -70,100 +56,72 @@ export default function NotificationBell() {
 
       {/* Dropdown */}
       {open && (
-        <div style={{
-          position: 'absolute', right: 0, top: '100%',
-          marginTop: 8, width: 320, zIndex: 100,
-          background: 'var(--color-background-primary)',
-          border: '0.5px solid var(--color-border-secondary)',
-          borderRadius: 12, overflow: 'hidden',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-        }}>
+        <div className="absolute right-0 top-full mt-2 w-80 z-50 rounded-2xl shadow-xl overflow-hidden border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800">
 
           {/* Header */}
-          <div style={{
-            display: 'flex', justifyContent: 'space-between',
-            alignItems: 'center', padding: '12px 16px',
-            borderBottom: '0.5px solid var(--color-border-tertiary)'
-          }}>
-            <span style={{ fontSize: 14, fontWeight: 500 }}>
-              การแจ้งเตือน {unreadCount > 0 && `(${unreadCount})`}
-            </span>
-
-            {/* ✅ ปุ่ม action */}
-            {notifications.length > 0 && (
-              <div style={{ display: 'flex', gap: 8 }}>
+          <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-gray-900 dark:text-white">การแจ้งเตือน</span>
                 {unreadCount > 0 && (
-                  <button
-                    onClick={markAllAsRead}
-                    style={{
-                      fontSize: 12, color: 'var(--color-text-info)',
-                      background: 'none', border: 'none',
-                      cursor: 'pointer', padding: 0
-                    }}
-                  >
-                    อ่านทั้งหมด
-                  </button>
+                  <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-bold leading-none">
+                    {unreadCount}
+                  </span>
                 )}
-                <button
-                  onClick={deleteAll}
-                  style={{
-                    fontSize: 12, color: '#A32D2D',
-                    background: 'none', border: 'none',
-                    cursor: 'pointer', padding: 0
-                  }}
-                >
-                  ลบทั้งหมด
-                </button>
               </div>
-            )}
+              {notifications.length > 0 && (
+                <div className="flex items-center gap-3">
+                  {unreadCount > 0 && (
+                    <button onClick={markAllAsRead}
+                      className="text-xs font-medium text-blue-500 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-200 transition">
+                      อ่านทั้งหมด
+                    </button>
+                  )}
+                  <button onClick={deleteAll}
+                    className="text-xs font-medium text-red-400 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 transition">
+                    ลบทั้งหมด
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* รายการ */}
-          <div style={{ maxHeight: 360, overflowY: 'auto' }}>
+          {/* List */}
+          <div className="max-h-[360px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700">
             {notifications.length === 0 ? (
-              <p style={{
-                textAlign: 'center', padding: 32,
-                fontSize: 13, color: 'var(--color-text-tertiary)'
-              }}>
+              <p className="text-center py-10 text-sm text-gray-400 dark:text-gray-500">
                 ไม่มีการแจ้งเตือน
               </p>
             ) : (
-              notifications.map(n => (
-                <div
-                  key={n.id}
-                  onClick={() => markAsRead(n.id)}
-                  style={{
-                    padding: '12px 16px', cursor: 'pointer',
-                    borderBottom: '0.5px solid var(--color-border-tertiary)',
-                    background: n.is_read
-                      ? 'transparent'
-                      : 'var(--color-background-secondary)',
-                    display: 'flex', gap: 10, alignItems: 'flex-start'
-                  }}
-                >
-                  <div style={{
-                    width: 8, height: 8, borderRadius: '50%',
-                    background: typeColor[n.type],
-                    flexShrink: 0, marginTop: 5
-                  }} />
-                  <div style={{ flex: 1 }}>
-                    <p style={{
-                      fontSize: 13, fontWeight: n.is_read ? 400 : 500,
-                      color: 'var(--color-text-primary)', margin: '0 0 2px'
-                    }}>
-                      {n.title}
-                    </p>
-                    <p style={{
-                      fontSize: 12, color: 'var(--color-text-secondary)', margin: '0 0 4px'
-                    }}>
-                      {n.message}
-                    </p>
-                    <p style={{ fontSize: 11, color: 'var(--color-text-tertiary)', margin: 0 }}>
-                      {timeAgo(n.created_at)}
-                    </p>
+              notifications.map(n => {
+                const cfg = typeConfig[n.type] ?? { dot: 'bg-gray-400', badge: '' }
+                return (
+                  <div key={n.id} onClick={() => markAsRead(n.id)}
+                    className={`flex gap-3 px-4 py-3 cursor-pointer transition-colors
+                      ${n.is_read
+                        ? 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/60'
+                        : 'bg-blue-50 dark:bg-gray-700 hover:bg-blue-100 dark:hover:bg-gray-600'
+                      }`}
+                  >
+                    <div className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${cfg.dot}`} />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm leading-snug mb-0.5
+                        ${n.is_read
+                          ? 'font-normal text-gray-700 dark:text-gray-300'
+                          : 'font-semibold text-gray-900 dark:text-white'
+                        }`}>
+                        {n.title}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 leading-snug">
+                        {n.message}
+                      </p>
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                        {timeAgo(n.created_at)}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))
+                )
+              })
             )}
           </div>
         </div>

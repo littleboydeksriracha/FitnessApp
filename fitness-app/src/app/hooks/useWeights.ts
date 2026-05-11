@@ -22,7 +22,7 @@ export function useWeights() {
 
   const fetchWeights = async () => {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) { setLoading(false); return }
 
     const { data, error } = await supabase
       .from('weights')
@@ -55,7 +55,32 @@ export function useWeights() {
     return { error }
   }
 
+  const updateWeight = async (id: string, entry: {
+    weight_kg: number
+    body_fat_pct?: number | null
+    muscle_mass_kg?: number | null
+    note?: string | null
+  }) => {
+    const { error } = await supabase
+      .from('weights')
+      .update(entry)
+      .eq('id', id)
+
+    if (!error) await fetchWeights()
+    return { error }
+  }
+
+  const deleteWeight = async (id: string) => {
+    const { error } = await supabase
+      .from('weights')
+      .delete()
+      .eq('id', id)
+
+    if (!error) await fetchWeights()
+    return { error }
+  }
+
   const latest = weights[weights.length - 1] ?? null
 
-  return { weights, loading, addWeight, latest }
+  return { weights, loading, addWeight, updateWeight, deleteWeight, latest }
 }

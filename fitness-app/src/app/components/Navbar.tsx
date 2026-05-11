@@ -10,7 +10,8 @@ export default function Navbar() {
   const path = usePathname();
   const router = useRouter();
 
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [logoutLoading, setLogoutLoading] = useState(false);
 
@@ -23,17 +24,24 @@ export default function Navbar() {
             router.replace('/login')
             return
           }
-          console.error('getUser error:', error.message)
         } else {
           setUser(data.user)
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('avatar_url')
+            .eq('id', data.user.id)
+            .single()
+          if (profile?.avatar_url) setAvatarUrl(profile.avatar_url)
         }
-      } catch (err) {
-        console.error('Unexpected error:', err)
+      } catch {
+        // silently redirect on unexpected auth error
+        router.replace('/login')
       } finally {
         setLoading(false)
       }
     }
     getUser()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -50,13 +58,17 @@ export default function Navbar() {
   const getTitle = () => {
     switch (path) {
       case "/":         return "Dashboard"
+      case "/checkin":  return "Check-in"
       case "/booking":  return "การจอง"
+      case "/workout":  return "Workout Log"
       case "/goal":     return "Goal Tracking"
       case "/progress": return "ความคืบหน้า"
       case "/packages": return "แพ็กเกจ"
+      case "/payment":  return "การชำระเงิน"
       case "/trainer":  return "Trainer Dashboard"
       case "/profile":  return "โปรไฟล์"
       case "/admin":    return "Admin Dashboard"
+      case "/report":   return "รายงาน"
       default:          return "Fitness CRM"
     }
   }
@@ -68,7 +80,7 @@ export default function Navbar() {
     if (error) {
       toast.error("Logout ไม่สำเร็จ")
     } else {
-      toast.success("ออกจากระบบแล้ว 👋")
+      toast.success("ออกจากระบบแล้ว")
       setUser(null)
       router.replace("/login")
     }
@@ -91,31 +103,42 @@ export default function Navbar() {
 
         {/* User */}
         {loading ? (
-          <div className="text-sm text-gray-400">Loading...</div>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 animate-pulse" />
+            <div className="w-24 h-4 rounded bg-gray-200 dark:bg-gray-700 animate-pulse" />
+          </div>
         ) : (
           <div className="flex items-center gap-3">
 
-            {/* Avatar */}
-            <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
-              {user?.email?.charAt(0).toUpperCase() || "U"}
-            </div>
-
-            {/* Email */}
-            <div className="text-sm text-gray-700 dark:text-gray-200">
-              {user?.email || "Guest"}
-            </div>
+            {/* Avatar + Email → link to profile */}
+            <a href="/profile" className="flex items-center gap-2.5 hover:opacity-80 transition">
+              <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover"
+                    onError={() => setAvatarUrl(null)} />
+                ) : (
+                  <div className="w-full h-full bg-blue-500 flex items-center justify-center text-white text-sm font-medium">
+                    {user?.email?.charAt(0).toUpperCase() || "U"}
+                  </div>
+                )}
+              </div>
+              <span className="text-sm text-gray-700 dark:text-gray-200 hidden sm:block">
+                {user?.email || "Guest"}
+              </span>
+            </a>
 
             {/* Logout */}
             <button
               onClick={handleLogout}
               disabled={logoutLoading}
-              className={`ml-2 px-3 py-1 text-white rounded-lg text-sm transition
+              className={`ml-1 px-3 py-1 rounded-lg text-sm transition
                 ${logoutLoading
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-red-500 hover:bg-red-600 active:scale-95"
+                  ? "bg-gray-300 text-gray-400 cursor-not-allowed"
+                  : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 active:scale-95"
                 }`}
             >
-              {logoutLoading ? "..." : "Logout"}
+              {logoutLoading ? "..." : "ออกจากระบบ"}
             </button>
 
           </div>

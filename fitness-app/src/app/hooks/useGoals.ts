@@ -18,6 +18,7 @@ export function useGoals() {
       await fetchGoals(user.id)
     }
     init()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const fetchGoals = async (uid?: string) => {
@@ -36,22 +37,28 @@ export function useGoals() {
 
   const addGoal = async (goal: Omit<Goal, 'id' | 'user_id' | 'created_at' | 'is_completed' | 'completed_at'>) => {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    console.log('Adding goal for user:', user.id) // debug
+    if (!user) return { error: new Error('ไม่พบผู้ใช้') }
 
     const { error } = await supabase
       .from('goals')
       .insert({ ...goal, user_id: user.id })
 
-    if (!error) fetchGoals(user.id)
+    if (!error) await fetchGoals(user.id)
     return { error }
   }
 
   const updateProgress = async (goalId: string, current_value: number) => {
+    const goal = goals.find(g => g.id === goalId)
+    const isCompleted = goal ? current_value >= goal.target_value : false
+    const update: Record<string, unknown> = { current_value }
+    if (isCompleted) {
+      update.is_completed = true
+      update.completed_at = new Date().toISOString()
+    }
+
     const { error } = await supabase
       .from('goals')
-      .update({ current_value })
+      .update(update)
       .eq('id', goalId)
 
     if (!error) fetchGoals()

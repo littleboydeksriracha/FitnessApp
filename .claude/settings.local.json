@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xargs ls *)",
+      "Bash(npx tsc *)",
+      "Bash(npx next *)",
+      "Bash(npm install *)",
+      "Bash(rm \"C:/Users/Administrator/fitness-app/fitness-app/src/app/middleware.ts\")",
+      "Bash(rm \"C:/Users/Administrator/fitness-app/fitness-app/src/app/trainer/layout.tsx\")",
+      "Bash(rm \"C:/Users/Administrator/fitness-app/fitness-app/README.md\")",
+      "Bash(mv \"C:/Users/Administrator/fitness-app/fitness-app/supabase_migration.sql\" \"C:/Users/Administrator/fitness-app/fitness-app/sql_01_initial_setup.sql\")",
+      "Bash(mv \"C:/Users/Administrator/fitness-app/fitness-app/supabase_avatar_migration.sql\" \"C:/Users/Administrator/fitness-app/fitness-app/sql_02_avatar_storage.sql\")",
+      "Bash(npm run *)",
+      "Bash(netstat -ano)",
+      "Bash(findstr \":3000\")",
+      "Bash(taskkill /PID 17432 /F)",
+      "PowerShell(Stop-Process -Id 17432 -Force)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\Administrator\\\\fitness-app\" -Name -Force | Where-Object { $_ -notlike \"fitness-app\" })",
+      "PowerShell(\\(Get-Content \"C:\\\\Users\\\\Administrator\\\\fitness-app\\\\fitness-app\\\\src\\\\app\\\\trainer\\\\page.tsx\"\\).Count)",
+      "Bash(Remove-Item -Recurse -Force .next -ErrorAction SilentlyContinue)",
+      "Bash(Write-Host \"Cache cleared\")"
+    ]
+  }
+}

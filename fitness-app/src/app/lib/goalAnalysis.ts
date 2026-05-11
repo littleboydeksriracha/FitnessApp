@@ -23,25 +23,30 @@ export type GoalAnalysis = {
 }
 
 export function analyzeGoal(goal: Goal): GoalAnalysis {
+  // เปรียบเทียบที่ midnight เพื่อหลีกเลี่ยงปัญหา timezone intraday
   const today = new Date()
+  today.setHours(0, 0, 0, 0)
   const deadline = new Date(goal.deadline)
+  deadline.setHours(0, 0, 0, 0)
   const start = new Date(goal.created_at)
+  start.setHours(0, 0, 0, 0)
 
-  // คำนวณ % ความคืบหน้าจริง
-  const totalChange = Math.abs(goal.start_value - goal.target_value)
-  const actualChange = Math.abs(goal.start_value - goal.current_value)
+  // ป้องกัน NaN เมื่อ start_value === target_value
+  const totalChange = Math.abs((goal.start_value ?? 0) - (goal.target_value ?? 0))
+  const actualChange = Math.abs((goal.start_value ?? 0) - (goal.current_value ?? 0))
   const progress_pct = totalChange === 0
-    ? 0
+    ? 100
     : Math.min(Math.round((actualChange / totalChange) * 100), 100)
 
   // คำนวณวันที่เหลือ
-  const days_remaining = Math.ceil(
+  const days_remaining = Math.round(
     (deadline.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
   )
 
   // คำนวณว่าควรทำได้กี่ % ณ วันนี้
-  const totalDays = Math.ceil(
-    (deadline.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)
+  const totalDays = Math.max(
+    Math.round((deadline.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)),
+    1
   )
   const daysPassed = totalDays - days_remaining
   const expected_pct = Math.min(

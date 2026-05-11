@@ -30,7 +30,7 @@ export function useBookings() {
 
   const fetchBookings = async () => {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) { setLoading(false); return }
 
     const { data, error } = await supabase
       .from('bookings')
@@ -63,18 +63,79 @@ export function useBookings() {
         status: 'pending'
       })
 
-    if (!error) fetchBookings()
+    if (!error) {
+      fetchBookings()
+
+      // หัก session จาก package ทันทีที่จอง
+      if (params.member_package_id) {
+        const { data: mp } = await supabase
+          .from('member_packages')
+          .select('sessions_remaining')
+          .eq('id', params.member_package_id)
+          .single()
+        if (mp && mp.sessions_remaining > 0) {
+          await supabase
+            .from('member_packages')
+            .update({ sessions_remaining: mp.sessions_remaining - 1 })
+            .eq('id', params.member_package_id)
+        }
+      }
+
+      // หา auth user_id ของเทรนเนอร์จากตาราง trainers (trainer_id ใน bookings = trainers.id ไม่ใช่ auth uid)
+      const [{ data: trainerRow }, { data: profile }] = await Promise.all([
+        supabase.from('trainers').select('user_id').eq('id', params.trainer_id).single(),
+        supabase.from('profiles').select('full_name').eq('id', user.id).single(),
+      ])
+
+      const trainerUserId = trainerRow?.user_id
+      if (trainerUserId) {
+        const memberName = profile?.full_name ?? 'สมาชิก'
+        const scheduledDate = params.scheduled_at
+          ? new Date(params.scheduled_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+          : ''
+
+        await supabase.from('notifications').insert({
+          user_id: trainerUserId,
+          type: 'booking_reminder',
+          title: 'มีการจองใหม่',
+          message: `${memberName} ได้จองเซสชั่นวันที่ ${scheduledDate}${params.note ? ` · "${params.note}"` : ''}`,
+          is_read: false,
+          related_id: user.id,
+        })
+      }
+    }
     return { error }
   }
 
   const cancelBooking = async (bookingId: string) => {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { error: 'Not logged in' }
+
+    const booking = bookings.find(b => b.id === bookingId)
+
     const { error } = await supabase
       .from('bookings')
       .update({ status: 'cancelled' })
       .eq('id', bookingId)
-      .eq('user_id', (await supabase.auth.getUser()).data.user?.id ?? '')
+      .eq('user_id', user.id)
 
-    if (!error) fetchBookings()
+    if (!error) {
+      fetchBookings()
+      // คืน session กลับเมื่อยกเลิก
+      if (booking?.member_package_id) {
+        const { data: mp } = await supabase
+          .from('member_packages')
+          .select('sessions_remaining')
+          .eq('id', booking.member_package_id)
+          .single()
+        if (mp) {
+          await supabase
+            .from('member_packages')
+            .update({ sessions_remaining: mp.sessions_remaining + 1 })
+            .eq('id', booking.member_package_id)
+        }
+      }
+    }
     return { error }
   }
 
